@@ -1,0 +1,84 @@
+model JobExperience {
+    id                  Int                @id @default(autoincrement())
+    company             String
+    jobTitle            String
+    description         String?
+    startDate           DateTime?
+    endDate             DateTime?
+    isCurrent           Boolean            @default(false)
+    studentProfile      StudentProfile     @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+    studentProfileId    Int
+    createdAt           DateTime           @default(now())
+    updatedAt           DateTime           @updatedAt
+    instructorProfile   InstructorProfile? @relation(fields: [instructorProfileId], references: [id])
+    instructorProfileId Int?
+    adminProfile        AdminProfile?      @relation(fields: [adminProfileId], references: [id])
+    adminProfileId      Int?
+
+    @@index([studentProfileId])
+}
+
+model Skill {
+    id                  Int                @id @default(autoincrement())
+    name                String
+    proficiency         String?
+    studentProfile      StudentProfile     @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+    studentProfileId    Int
+    createdAt           DateTime           @default(now())
+    updatedAt           DateTime           @updatedAt
+    instructorProfile   InstructorProfile? @relation(fields: [instructorProfileId], references: [id])
+    instructorProfileId Int?
+    adminProfile        AdminProfile?      @relation(fields: [adminProfileId], references: [id])
+    adminProfileId      Int?
+
+    @@unique([studentProfileId, name])
+}
+
+model Address {
+    id                 Int                 @id @default(autoincrement())
+    addressLine1       String
+    addressLine2       String?
+    city               String
+    state              String?
+    postalCode         String?
+    country            String
+    studentProfileId   Int                 @unique
+    createdAt          DateTime            @default(now())
+    updatedAt          DateTime            @updatedAt
+    instructorProfiles InstructorProfile[]
+    studentProfiles    StudentProfile[]
+}
+
+model ImportantLink {
+    id                  Int                @id @default(autoincrement())
+    label               String
+    url                 String
+    studentProfile      StudentProfile     @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+    studentProfileId    Int
+    createdAt           DateTime           @default(now())
+    updatedAt           DateTime           @updatedAt
+    instructorProfile   InstructorProfile? @relation(fields: [instructorProfileId], references: [id])
+    instructorProfileId Int?
+    adminProfile        AdminProfile?      @relation(fields: [adminProfileId], references: [id])
+    adminProfileId      Int?
+
+    @@index([studentProfileId])
+}
+
+model Education {
+    id                  Int                @id @default(autoincrement())
+    institution         String
+    degree              String?
+    fieldOfStudy        String?
+    startDate           DateTime?
+    endDate             DateTime?
+    isCurrent           Boolean            @default(false)
+    studentProfile      StudentProfile     @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+    studentProfileId    Int
+    createdAt           DateTime           @default(now())
+    updatedAt           DateTime           @updatedAt
+    instructorProfile   InstructorProfile? @relation(fields: [instructorProfileId], references: [id])
+    instructorProfileId Int?
+
+    @@index([studentProfileId])
+}

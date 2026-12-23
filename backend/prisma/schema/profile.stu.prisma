@@ -1,0 +1,82 @@
+model StudentProfile {
+  id                 Int                        @id @default(autoincrement())
+  studentNumber      String?                    @unique
+  fullName           String?
+  photoUrl           String?
+  photoPublicId      String?
+  bio                String?
+  isHired            Boolean                    @default(false)
+  hiredAt            DateTime?
+  employer           String?
+  hiredJobTitle      String?
+  user               User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId             Int                        @unique
+  addressId          Int
+  address            Address                    @relation(fields: [addressId], references: [id])
+  education          Education[]
+  jobProfile         StudentJobProfile?
+  jobExperiences     JobExperience[]
+  skills             Skill[]
+  importantLinks     ImportantLink[]
+  onlineJudgeHandles StudentOnlineJudgeHandle[]
+  xpscAttendances    XpscAttendance[]
+  certifications     StudentCertification[]
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
+}
+
+model StudentJobProfile {
+  id                Int            @id @default(autoincrement())
+  headline          String?
+  summary           String?
+  preferredJobTitle String?
+  preferredLocation String?
+  resumeUrl         String?
+  studentProfile    StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  studentProfileId  Int            @unique
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+}
+
+model StudentOnlineJudgeHandle {
+  id               Int            @id @default(autoincrement())
+  platform         String
+  username         String
+  profileUrl       String?
+  studentProfile   StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  studentProfileId Int
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@unique([studentProfileId, platform])
+}
+
+model XpscAttendance {
+  id               Int                  @id @default(autoincrement())
+  sessionName      String
+  sessionDate      DateTime
+  status           XpscAttendanceStatus
+  notes            String?
+  studentProfile   StudentProfile       @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  studentProfileId Int
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  @@unique([studentProfileId, sessionName, sessionDate])
+}
+
+model StudentCertification {
+  id                  Int            @id @default(autoincrement())
+  name                String
+  issuingOrganization String
+  credentialId        String?
+  credentialUrl       String?
+  issuedAt            DateTime?
+  expiresAt           DateTime?
+  studentProfile      StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  studentProfileId    Int
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  @@index([studentProfileId])
+}

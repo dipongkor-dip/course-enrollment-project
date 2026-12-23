@@ -1,0 +1,49 @@
+import type { NextFunction, Request, RequestHandler, Response } from "express";
+import { UserRole } from "../../generated/prisma/client";
+import sendResponse from "../shared/sendResponse";
+import { verifyAccessToken } from "../utils/jsonwebtoken";
+
+export function authorization(...requiredRoles: UserRole[]): RequestHandler {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const authorizationHeader = req.header("authorization");
+    const [scheme, token, extra] = authorizationHeader?.trim().split(/\s+/) ?? [];
+
+    if (scheme?.toLowerCase() !== "bearer" || !token || extra) {
+      sendResponse(res, {
+        status: 401,
+        success: false,
+        message: "Bearer token required",
+        data: null,
+      });
+      return;
+    }
+
+    try {
+      const claims = verifyAccessToken(token);
+      if (!claims) {
+        sendResponse(res, {
+          status: 401,
+          success: false,
+          message: "Invalid or expired token",
+          data: null,
+        });
+        return;
+      }
+
+      if (requiredRoles.length > 0 && !requiredRoles.includes(claims.activeRole)) {
+        sendResponse(res, {
+          status: 403,
+          success: false,
+          message: "Insufficient role",
+          data: null,
+        });
+        return;
+      }
+
+      req.auth = claims;
+      next();
+    } catch (error) {
+      next(error);
+    }
+  };
+}

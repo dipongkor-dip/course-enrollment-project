@@ -1,0 +1,55 @@
+enum UserRole {
+  STUDENT
+  INSTRUCTOR
+  ADMIN
+  SUPERADMIN
+}
+
+enum XpscAttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+}
+
+model User {
+  id                Int                @id @default(autoincrement())
+  email             String             @unique
+  phoneNumber       String?            @unique
+  password          String?
+  avatarUrl         String?
+  roles             UserRole[]         @default([STUDENT])
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  studentProfile    StudentProfile?
+  instructorProfile InstructorProfile?
+  adminProfile      AdminProfile?
+  superAdminProfile SuperAdminProfile?
+  googleAuth        GoogleAuth?
+  teachingModules   Module[]           @relation("ModuleInstructor")
+  enrollments       Enrollment[]
+  deviceActivities  DeviceActivity[]
+}
+
+model DeviceActivity {
+  id           Int       @id @default(autoincrement())
+  deviceId     String
+  platform     String
+  lastActiveAt DateTime  @default(now())
+  revokedAt    DateTime?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       Int
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([userId, deviceId])
+  @@index([userId, lastActiveAt])
+}
+
+model GoogleAuth {
+  id        Int      @id @default(autoincrement())
+  googleId  String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int      @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

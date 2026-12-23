@@ -1,0 +1,73 @@
+model Course {
+  id          Int          @id @default(autoincrement())
+  title       String
+  description String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  subCourses  SubCourse[]
+  enrollments Enrollment[]
+}
+
+model SubCourse {
+  id          Int         @id @default(autoincrement())
+  title       String
+  description String?
+  course      Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  courseId    Int
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  milestones  Milestone[]
+}
+
+model Milestone {
+  id          Int       @id @default(autoincrement())
+  title       String
+  description String?
+  subCourse   SubCourse @relation(fields: [subCourseId], references: [id], onDelete: Cascade)
+  subCourseId Int
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  modules     Module[]
+
+  @@index([subCourseId])
+}
+
+model Module {
+  id                Int       @id @default(autoincrement())
+  title             String
+  description       String?
+  milestone         Milestone @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+  milestoneId       Int
+  instructor        User      @relation("ModuleInstructor", fields: [instructorId], references: [id], onDelete: Restrict)
+  instructorId      Int
+  thumbnailAssetId  String?   @unique
+  thumbnailPublicId String?   @unique
+  thumbnailUrl      String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  videos            Video[]
+
+  @@index([milestoneId])
+}
+
+model Video {
+  id                 Int      @id @default(autoincrement())
+  title              String
+  description        String?
+  cloudinaryAssetId  String   @unique
+  cloudinaryPublicId String   @unique
+  secureUrl          String   @unique @map("url")
+  resourceType       String   @default("video")
+  format             String?
+  duration           Float?
+  bytes              BigInt?
+  width              Int?
+  height             Int?
+  cloudinaryVersion  Int?
+  module             Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  moduleId           Int
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([moduleId])
+}
