@@ -15,6 +15,7 @@ model Enrollment {
   payment   Payment?
 
   @@unique([userId, courseId])
+  @@map("enrollments")
 }
 
 model Payment {
@@ -27,4 +28,5 @@ model Payment {
   updatedAt    DateTime      @updatedAt
 
   @@unique([enrollmentId])
+  @@map("payments")
 }

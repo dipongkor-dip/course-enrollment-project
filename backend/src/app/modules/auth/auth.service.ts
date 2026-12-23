@@ -3,8 +3,14 @@ import { UserRole } from "../../../generated/prisma/client";
 import type { Prisma } from "../../../generated/prisma/client";
 import { prisma } from "../../../lib/prisma";
 import { signAccessToken } from "../../utils/jsonwebtoken";
-import type { AuthSession, LoginInput } from "./auth.interface";
+import type {
+  AuthSession,
+  CreateUserWithRoleInput,
+  LoginInput,
+  RegisterInput,
+} from "./auth.interface";
 import { AuthError } from "../../handler/AuthError";
+import status from "http-status";
 
 function createSession(
   user: { id: number; email: string; roles: UserRole[] },
@@ -12,7 +18,6 @@ function createSession(
 ): AuthSession {
   return {
     accessToken: signAccessToken(user.id, activeRole),
-    tokenType: "Bearer",
     user: {
       id: user.id,
       email: user.email,
@@ -38,12 +43,15 @@ export async function loginUserService(
   }
 
   if ((user.roles as UserRole[]).length === 0) {
-    throw new AuthError("User has no assigned roles", 403);
+    throw new AuthError("User has no assigned roles", status.FORBIDDEN);
   }
 
   const activeRole = input.role ?? user.roles[0];
   if (!activeRole || !(user.roles as UserRole[]).includes(activeRole)) {
-    throw new AuthError("Requested role is not assigned to this user", 403);
+    throw new AuthError(
+      "Requested role is not assigned to this user",
+      status.FORBIDDEN,
+    );
   }
 
   return createSession(user, activeRole);
@@ -59,37 +67,56 @@ export async function switchUserRoleService(
   });
 
   if (!user) {
-    throw new AuthError("User not found", 401);
+    throw new AuthError("User not found", status.UNAUTHORIZED);
   }
   if (!(user.roles as UserRole[]).includes(activeRole)) {
-    throw new AuthError("Requested role is not assigned to this user", 403);
+    throw new AuthError(
+      "Requested role is not assigned to this user",
+      status.FORBIDDEN,
+    );
   }
 
   return createSession(user, activeRole);
 }
 
-export async function registerUserService(input: LoginInput): Promise<AuthSession> {
+export async function registerUserService(
+  input: RegisterInput,
+): Promise<AuthSession> {
   const existingUser = await prisma.user.findUnique({
     where: { email: input.email },
     select: { id: true },
   });
 
   if (existingUser) {
-    throw new AuthError("Email is already registered", 409);
+    throw new AuthError("Email is already registered", status.CONFLICT);
   }
 
   const hashedPassword = await bcrypt.hash(input.password, 10);
-  const user = await prisma.user.create({
-    data: {
-      email: input.email,
-      password: hashedPassword,
-    },
-    select: { id: true, email: true, roles: true },
+
+  const name = input.email.split("@")[0];
+
+  const user = await prisma.$transaction(async (tx) => {
+    const newUser = await tx.user.create({
+      data: {
+        email: input.email,
+        password: hashedPassword,
+      },
+      select: { id: true, email: true, roles: true },
+    });
+
+    await tx.studentProfile.create({
+      data: {
+        userId: newUser.id,
+        fullName: name as string,
+      },
+    });
+
+    return newUser;
   });
 
   const activeRole = user.roles[0];
   if (!activeRole) {
-    throw new AuthError("New user has no assigned role", 403);
+    throw new AuthError("New user has no assigned role", status.FORBIDDEN);
   }
 
   return createSession(user, activeRole);
@@ -133,7 +160,13 @@ export async function getProfileService(userId: number, activeRole: UserRole) {
       },
     },
     [UserRole.SUPERADMIN]: {
-      superAdminProfile: true,
+      adminProfile: {
+        include: {
+          jobExperience: true,
+          skills: true,
+          importantLinks: true,
+        },
+      },
     },
   } as unknown as Record<UserRole, Prisma.UserSelect>;
 
@@ -151,9 +184,91 @@ export async function getProfileService(userId: number, activeRole: UserRole) {
 
   if (!user) return null;
   if (!(user.roles as UserRole[]).includes(activeRole)) {
-    throw new AuthError("Active role is not assigned to this user", 403);
+    throw new AuthError(
+      "Active role is not assigned to this user",
+      status.FORBIDDEN,
+    );
   }
 
   return { ...user, activeRole };
 }
 
+export async function createUserWithRoleService(
+  superUser: {
+    userId: number;
+    activeRole: UserRole;
+  },
+  payload: CreateUserWithRoleInput,
+): Promise<{ id: number; email: string; roles: UserRole[] }> {
+  const suUs = await prisma.user.findUnique({
+    where: { id: superUser.userId },
+    select: { roles: true },
+  });
+
+  if (!suUs || !suUs.roles.includes(superUser.activeRole)) {
+    throw new AuthError(
+      "Superuser not found or role mismatch",
+      status.UNAUTHORIZED,
+    );
+  }
+
+  if (
+    (superUser.activeRole == UserRole.SUPERADMIN &&
+      payload.role == UserRole.ADMIN) ||
+    (superUser.activeRole == UserRole.SUPERADMIN &&
+      payload.role == UserRole.INSTRUCTOR)
+  ) {
+    const newUser = await prisma.$transaction(async (tx) => {
+      const createdUser = await tx.user.create({
+        data: {
+          email: payload.email,
+          password: await bcrypt.hash(payload.password, 10),
+          roles: [payload.role],
+        },
+        select: { id: true, email: true, roles: true },
+      });
+
+      await tx.adminProfile.create({
+        data: {
+          fullname: payload.fullName,
+          contact: payload.contact,
+          userId: createdUser.id,
+        },
+      });
+
+      return createdUser;
+    });
+
+    return newUser;
+  }
+
+  if (
+    superUser.activeRole == UserRole.ADMIN &&
+    payload.role == UserRole.INSTRUCTOR
+  ) {
+    const newUser = await prisma.$transaction(async (tx) => {
+      const createdUser = await tx.user.create({
+        data: {
+          email: payload.email,
+          password: await bcrypt.hash(payload.password, 10),
+          roles: [payload.role],
+        },
+        select: { id: true, email: true, roles: true },
+      });
+
+      await tx.instructorProfile.create({
+        data: {
+          userId: createdUser.id,
+          fullname: payload.fullName,
+          contact: payload.contact,
+        },
+      });
+
+      return createdUser;
+    });
+
+    return newUser;
+  }
+
+  throw new AuthError("Unauthorized role creation attempt", status.FORBIDDEN);
+}

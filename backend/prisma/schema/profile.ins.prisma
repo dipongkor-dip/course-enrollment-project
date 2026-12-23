@@ -1,5 +1,7 @@
 model InstructorProfile {
     id             Int             @id @default(autoincrement())
+    fullname       String
+    contact        String
     headline       String?
     bio            String?
     expertise      String[]        @default([])
@@ -9,10 +11,12 @@ model InstructorProfile {
     skills         Skill[]
     importantLinks ImportantLink[]
     education      Education[]
-    address        Address         @relation(fields: [addressId], references: [id])
+    address        Address?        @relation(fields: [addressId], references: [id])
     createdAt      DateTime        @default(now())
     updatedAt      DateTime        @updatedAt
-    addressId      Int
+    addressId      Int?
     milestone      Milestone?      @relation(fields: [milestoneId], references: [id])
     milestoneId    Int?
+
+    @@map("instructor_profiles")
 }

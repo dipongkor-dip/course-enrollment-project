@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { v2 as cloudinary } from "cloudinary";
 import type { UploadApiOptions, UploadApiResponse } from "cloudinary";
+import config from "../config";
 
 export type CloudinaryResourceType = "image" | "video";
 
@@ -18,9 +19,9 @@ export interface CloudinaryAsset {
 }
 
 function configureCloudinary(): void {
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
-  const apiKey = process.env.CLOUDINARY_API_KEY;
-  const apiSecret = process.env.CLOUDINARY_API_SECRET;
+  const cloudName = config.CLOUDINARY.CLOUD_NAME;
+  const apiKey = config.CLOUDINARY.API_KEY;
+  const apiSecret = config.CLOUDINARY.API_SECRET;
 
   if (!cloudName || !apiKey || !apiSecret) {
     throw new Error(

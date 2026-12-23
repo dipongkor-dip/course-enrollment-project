@@ -2,8 +2,7 @@ model StudentProfile {
   id                 Int                        @id @default(autoincrement())
   studentNumber      String?                    @unique
   fullName           String?
-  photoUrl           String?
-  photoPublicId      String?
+  contact            String?
   bio                String?
   isHired            Boolean                    @default(false)
   hiredAt            DateTime?
@@ -11,8 +10,8 @@ model StudentProfile {
   hiredJobTitle      String?
   user               User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId             Int                        @unique
-  addressId          Int
-  address            Address                    @relation(fields: [addressId], references: [id])
+  addressId          Int?
+  address            Address?                    @relation(fields: [addressId], references: [id])
   education          Education[]
   jobProfile         StudentJobProfile?
   jobExperiences     JobExperience[]
@@ -23,6 +22,8 @@ model StudentProfile {
   certifications     StudentCertification[]
   createdAt          DateTime                   @default(now())
   updatedAt          DateTime                   @updatedAt
+
+  @@map("student_profiles")
 }
 
 model StudentJobProfile {
@@ -36,6 +37,8 @@ model StudentJobProfile {
   studentProfileId  Int            @unique
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
+
+  @@map("student_job_profiles")
 }
 
 model StudentOnlineJudgeHandle {
@@ -49,6 +52,7 @@ model StudentOnlineJudgeHandle {
   updatedAt        DateTime       @updatedAt
 
   @@unique([studentProfileId, platform])
+  @@map("student_online_judge_handles")
 }
 
 model XpscAttendance {
@@ -63,6 +67,7 @@ model XpscAttendance {
   updatedAt        DateTime             @updatedAt
 
   @@unique([studentProfileId, sessionName, sessionDate])
+  @@map("xpsc_attendances")
 }
 
 model StudentCertification {
@@ -79,4 +84,5 @@ model StudentCertification {
   updatedAt           DateTime       @updatedAt
 
   @@index([studentProfileId])
+  @@map("student_certifications")
 }

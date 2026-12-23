@@ -13,7 +13,6 @@ export interface LoginInput {
 
 export interface AuthSession {
   accessToken: string;
-  tokenType: "Bearer";
   user: {
     id: number;
     email: string;
@@ -28,4 +27,17 @@ declare global {
       auth?: AuthClaims;
     }
   }
+}
+
+export interface RegisterInput {
+  email: string;
+  password: string;
+}
+
+export interface CreateUserWithRoleInput {
+  email: string;
+  password: string;
+  role: UserRole;
+  fullName: string;
+  contact: string;
 }

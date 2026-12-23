@@ -1,12 +1,13 @@
 import jwt from "jsonwebtoken";
 import { UserRole } from "../../generated/prisma/client";
 import type { AuthClaims } from "../modules/auth/auth.interface";
+import config from "../config";
 
 const accessTokenLifetime = "15m";
 const roles = new Set<string>(Object.values(UserRole));
 
 function getJwtSecret(): string {
-  const secret = process.env.JWT_SECRET;
+  const secret = config.JWT.ACCESS_TOKEN_SECRET;
   if (!secret) {
     throw new Error("JWT_SECRET environment variable is required");
   }

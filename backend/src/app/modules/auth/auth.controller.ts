@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import { AuthError } from "../../handler/AuthError";
 import { isUserRole } from "../../utils/jsonwebtoken";
 import {
+  createUserWithRoleService,
   getProfileService,
   loginUserService,
   registerUserService,
@@ -9,10 +10,9 @@ import {
 } from "./auth.service";
 import sendResponse from "../../shared/sendResponse";
 import status from "http-status";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+import { loginSchema, registerSchema } from "./auth.validation";
+import { setAuthCookie } from "../../utils/cookies";
+import type { CreateUserWithRoleInput } from "./auth.interface";
 
 function sendError(error: unknown, res: Response, next: NextFunction): void {
   if (error instanceof AuthError) {
@@ -27,24 +27,21 @@ export async function login(
   res: Response,
   next: NextFunction,
 ): Promise<void> {
-  const body: unknown = req.body;
-  if (
-    !isRecord(body) ||
-    typeof body.email !== "string" ||
-    typeof body.password !== "string" ||
-    (body.role !== undefined && !isUserRole(body.role))
-  ) {
-    res.status(400).json({
-      message: "Email, password, and an optional valid role are required",
+  const validation = loginSchema.safeParse(req.body);
+  if (!validation.success) {
+    sendResponse(res, {
+      status: status.BAD_REQUEST,
+      success: false,
+      message: validation.error.issues.map((issue) => issue.message).join(", "),
+      data: null,
     });
     return;
   }
 
   try {
     const session = await loginUserService({
-      email: body.email,
-      password: body.password,
-      ...(isUserRole(body.role) ? { role: body.role } : {}),
+      email: validation.data.email,
+      password: validation.data.password,
     });
 
     if (!session) {
@@ -52,11 +49,12 @@ export async function login(
       return;
     }
 
+    setAuthCookie(res, session.accessToken);
     sendResponse(res, {
       status: status.OK,
       success: true,
       message: "Login successful",
-      data: session,
+      data: session.user,
     });
   } catch (error) {
     sendError(error, res, next);
@@ -69,22 +67,33 @@ export async function switchRole(
   next: NextFunction,
 ): Promise<void> {
   const body: unknown = req.body;
-  if (!isRecord(body) || !isUserRole(body.role)) {
-    res.status(400).json({ message: "A valid role is required" });
+  if (!req.auth) {
+    res
+      .status(status.UNAUTHORIZED)
+      .json({ message: "Authentication required" });
     return;
   }
-  if (!req.auth) {
-    res.status(401).json({ message: "Authentication required" });
+
+  if (
+    typeof body !== "object" ||
+    body === null ||
+    !("newRole" in body) ||
+    !isUserRole(body.newRole)
+  ) {
+    res
+      .status(status.BAD_REQUEST)
+      .json({ message: "A valid newRole is required" });
     return;
   }
 
   try {
-    const session = await switchUserRoleService(req.auth.userId, body.role);
+    const session = await switchUserRoleService(req.auth.userId, body.newRole);
+    setAuthCookie(res, session.accessToken);
     sendResponse(res, {
       status: status.OK,
       success: true,
       message: "Role switched successfully",
-      data: session,
+      data: session.user,
     });
   } catch (error) {
     sendError(error, res, next);
@@ -97,7 +106,9 @@ export async function getProfile(
   next: NextFunction,
 ): Promise<void> {
   if (!req.auth) {
-    res.status(401).json({ message: "Authentication required" });
+    res
+      .status(status.UNAUTHORIZED)
+      .json({ message: "Authentication required" });
     return;
   }
 
@@ -107,7 +118,7 @@ export async function getProfile(
       req.auth.activeRole,
     );
     if (!profile) {
-      res.status(404).json({ message: "User not found" });
+      res.status(status.NOT_FOUND).json({ message: "User not found" });
       return;
     }
     sendResponse(res, {
@@ -126,30 +137,65 @@ export async function registerUser(
   res: Response,
   next: NextFunction,
 ): Promise<void> {
-  const body: unknown = req.body;
-  if (
-    !isRecord(body) ||
-    typeof body.email !== "string" ||
-    typeof body.password !== "string" ||
-    (body.role !== undefined && !isUserRole(body.role))
-  ) {
-    res.status(400).json({
-      message: "Email, password, and an optional valid role are required",
+  const validation = registerSchema.safeParse(req.body);
+  if (!validation.success) {
+    sendResponse(res, {
+      status: status.BAD_REQUEST,
+      success: false,
+      message: validation.error.issues.map((issue) => issue.message).join(", "),
+      data: null,
     });
     return;
   }
 
   try {
-    const session = await registerUserService({
-      email: body.email,
-      password: body.password,
-      ...(isUserRole(body.role) ? { role: body.role } : {}),
-    });
+    const session = await registerUserService(validation.data);
 
+    setAuthCookie(res, session.accessToken);
     sendResponse(res, {
       status: status.CREATED,
       success: true,
       message: "User registered successfully",
+      data: session.user,
+    });
+  } catch (error) {
+    sendError(error, res, next);
+  }
+}
+
+export async function createUserWithRole(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  if (!req.auth) {
+    res
+      .status(status.UNAUTHORIZED)
+      .json({ message: "Authentication required" });
+    return;
+  }
+
+  const validation = registerSchema.safeParse(req.body);
+  if (!validation.success) {
+    sendResponse(res, {
+      status: status.BAD_REQUEST,
+      success: false,
+      message: validation.error.issues.map((issue) => issue.message).join(", "),
+      data: null,
+    });
+    return;
+  }
+
+  try {
+    const session = await createUserWithRoleService(
+      { userId: req.auth.userId, activeRole: req.auth.activeRole },
+      validation.data as CreateUserWithRoleInput,
+    );
+
+    sendResponse(res, {
+      status: status.CREATED,
+      success: true,
+      message: "User created successfully",
       data: session,
     });
   } catch (error) {

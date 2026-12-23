@@ -1,5 +1,7 @@
 model AdminProfile {
   id             Int             @id @default(autoincrement())
+  fullname       String
+  contact        String
   bio            String?
   user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId         Int             @unique
@@ -9,13 +11,8 @@ model AdminProfile {
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
   courses        Course[]
-}
+  addressId      Int?
+  address        Address?        @relation(fields: [addressId], references: [id])
 
-model SuperAdminProfile {
-  id        Int      @id @default(autoincrement())
-  bio       String?
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId    Int      @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  @@map("admin_profiles")
 }

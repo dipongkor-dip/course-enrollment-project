@@ -23,11 +23,12 @@ model User {
   studentProfile    StudentProfile?
   instructorProfile InstructorProfile?
   adminProfile      AdminProfile?
-  superAdminProfile SuperAdminProfile?
   googleAuth        GoogleAuth?
   teachingModules   Module[]           @relation("ModuleInstructor")
   enrollments       Enrollment[]
   deviceActivities  DeviceActivity[]
+
+  @@map("users")
 }
 
 model DeviceActivity {
@@ -43,6 +44,7 @@ model DeviceActivity {
 
   @@unique([userId, deviceId])
   @@index([userId, lastActiveAt])
+  @@map("device_activities")
 }
 
 model GoogleAuth {
@@ -52,4 +54,5 @@ model GoogleAuth {
   userId    Int      @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  @@map("google_auths")
 }
