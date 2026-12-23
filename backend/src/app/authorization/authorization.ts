@@ -2,7 +2,6 @@ import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { UserRole } from "../../generated/prisma/client";
 import sendResponse from "../shared/sendResponse";
 import { verifyAccessToken } from "../utils/jsonwebtoken";
-import { ACCESS_TOKEN_COOKIE } from "../utils/cookies";
 
 export function authorization(...requiredRoles: UserRole[]): RequestHandler {
   return (req: Request, res: Response, next: NextFunction): void => {
@@ -13,12 +12,12 @@ export function authorization(...requiredRoles: UserRole[]): RequestHandler {
     const cookieToken = req.headers.cookie
       ?.split(";")
       .map((cookie) => cookie.trim())
-      .find((cookie) => cookie.startsWith(`${ACCESS_TOKEN_COOKIE}=`))
-      ?.slice(ACCESS_TOKEN_COOKIE.length + 1);
+      .find((cookie) => cookie.startsWith("accessToken="))
+      ?.slice("accessToken=".length);
 
     const accessToken =
-      cookieToken ||
-      (scheme?.toLowerCase() === "bearer" && !extra ? token : undefined);
+      (scheme?.toLowerCase() === "bearer" && !extra ? token : undefined) ??
+      cookieToken;
 
     if (!accessToken) {
       sendResponse(res, {

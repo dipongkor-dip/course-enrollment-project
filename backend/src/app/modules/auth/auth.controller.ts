@@ -1,6 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
 import { AuthError } from "../../handler/AuthError";
-import { isUserRole } from "../../utils/jsonwebtoken";
 import {
   createUserWithRoleService,
   getProfileService,
@@ -10,9 +9,13 @@ import {
 } from "./auth.service";
 import sendResponse from "../../shared/sendResponse";
 import status from "http-status";
-import { loginSchema, registerSchema } from "./auth.validation";
-import { setAuthCookie } from "../../utils/cookies";
-import type { CreateUserWithRoleInput } from "./auth.interface";
+import {
+  type createUserDTO,
+  type loginDTO,
+  type registerDTO,
+  type switchRoleDTO,
+} from "./auth.validation";
+import catchAsync from "../../shared/catchAsync";
 
 function sendError(error: unknown, res: Response, next: NextFunction): void {
   if (error instanceof AuthError) {
@@ -22,183 +25,162 @@ function sendError(error: unknown, res: Response, next: NextFunction): void {
   next(error);
 }
 
-export async function login(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
-  const validation = loginSchema.safeParse(req.body);
-  if (!validation.success) {
-    sendResponse(res, {
-      status: status.BAD_REQUEST,
-      success: false,
-      message: validation.error.issues.map((issue) => issue.message).join(", "),
-      data: null,
-    });
-    return;
-  }
+export const login = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const session = await loginUserService(req.body as loginDTO);
 
-  try {
-    const session = await loginUserService({
-      email: validation.data.email,
-      password: validation.data.password,
-    });
+      if (!session) {
+        res.status(401).json({ message: "Invalid email or password" });
+        return;
+      }
 
-    if (!session) {
-      res.status(401).json({ message: "Invalid email or password" });
+      res.cookie("accessToken", session.accessToken, {
+        httpOnly: true,
+        secure: true,
+        sameSite: "none",
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+      }); // 7 days
+      res.cookie("refreshToken", session.refreshToken, {
+        httpOnly: true,
+        secure: true,
+        sameSite: "none",
+        maxAge: 30 * 24 * 60 * 60 * 1000,
+      }); // 30 days
+
+      sendResponse(res, {
+        status: status.OK,
+        success: true,
+        message: "Login successful",
+        data: session.user,
+      });
+    } catch (error) {
+      sendError(error, res, next);
+    }
+  },
+);
+
+export const switchRole = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!req.auth) {
+        res
+          .status(status.UNAUTHORIZED)
+          .json({ message: "Authentication required" });
+        return;
+      }
+
+      const session = await switchUserRoleService(
+        req.auth.userId,
+        req.body as switchRoleDTO,
+      );
+      res.cookie("accessToken", session.accessToken, {
+        httpOnly: true,
+        secure: true,
+        sameSite: "none",
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+      }); // 7 days
+      res.cookie("refreshToken", session.refreshToken, {
+        httpOnly: true,
+        secure: true,
+        sameSite: "none",
+        maxAge: 30 * 24 * 60 * 60 * 1000,
+      }); // 30 days
+
+      sendResponse(res, {
+        status: status.OK,
+        success: true,
+        message: "Role switched successfully",
+        data: session.user,
+      });
+    } catch (error) {
+      sendError(error, res, next);
+    }
+  },
+);
+
+export const getProfile = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    if (!req.auth) {
+      res
+        .status(status.UNAUTHORIZED)
+        .json({ message: "Authentication required" });
       return;
     }
 
-    setAuthCookie(res, session.accessToken);
-    sendResponse(res, {
-      status: status.OK,
-      success: true,
-      message: "Login successful",
-      data: session.user,
-    });
-  } catch (error) {
-    sendError(error, res, next);
-  }
-}
+    try {
+      const profile = await getProfileService(
+        req.auth.userId,
+        req.auth.activeRole,
+      );
+      if (!profile) {
+        res.status(status.NOT_FOUND).json({ message: "User not found" });
+        return;
+      }
+      sendResponse(res, {
+        status: status.OK,
+        success: true,
+        message: "Profile retrieved successfully",
+        data: profile,
+      });
+    } catch (error) {
+      sendError(error, res, next);
+    }
+  },
+);
 
-export async function switchRole(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
-  const body: unknown = req.body;
-  if (!req.auth) {
-    res
-      .status(status.UNAUTHORIZED)
-      .json({ message: "Authentication required" });
-    return;
-  }
+export const registerUser = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const session = await registerUserService(req.body as registerDTO);
 
-  if (
-    typeof body !== "object" ||
-    body === null ||
-    !("newRole" in body) ||
-    !isUserRole(body.newRole)
-  ) {
-    res
-      .status(status.BAD_REQUEST)
-      .json({ message: "A valid newRole is required" });
-    return;
-  }
+      res.cookie("accessToken", session.accessToken, {
+        httpOnly: true,
+        secure: true,
+        sameSite: "none",
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+      }); // 7 days
+      res.cookie("refreshToken", session.refreshToken, {
+        httpOnly: true,
+        secure: true,
+        sameSite: "none",
+        maxAge: 30 * 24 * 60 * 60 * 1000,
+      }); // 30 days
+      sendResponse(res, {
+        status: status.CREATED,
+        success: true,
+        message: "User registered successfully",
+        data: session.user,
+      });
+    } catch (error) {
+      sendError(error, res, next);
+    }
+  },
+);
 
-  try {
-    const session = await switchUserRoleService(req.auth.userId, body.newRole);
-    setAuthCookie(res, session.accessToken);
-    sendResponse(res, {
-      status: status.OK,
-      success: true,
-      message: "Role switched successfully",
-      data: session.user,
-    });
-  } catch (error) {
-    sendError(error, res, next);
-  }
-}
-
-export async function getProfile(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
-  if (!req.auth) {
-    res
-      .status(status.UNAUTHORIZED)
-      .json({ message: "Authentication required" });
-    return;
-  }
-
-  try {
-    const profile = await getProfileService(
-      req.auth.userId,
-      req.auth.activeRole,
-    );
-    if (!profile) {
-      res.status(status.NOT_FOUND).json({ message: "User not found" });
+export const createUserWithRole = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    if (!req.auth) {
+      res
+        .status(status.UNAUTHORIZED)
+        .json({ message: "Authentication required" });
       return;
     }
-    sendResponse(res, {
-      status: status.OK,
-      success: true,
-      message: "Profile retrieved successfully",
-      data: profile,
-    });
-  } catch (error) {
-    sendError(error, res, next);
-  }
-}
 
-export async function registerUser(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
-  const validation = registerSchema.safeParse(req.body);
-  if (!validation.success) {
-    sendResponse(res, {
-      status: status.BAD_REQUEST,
-      success: false,
-      message: validation.error.issues.map((issue) => issue.message).join(", "),
-      data: null,
-    });
-    return;
-  }
+    try {
+      const result = await createUserWithRoleService(
+        { userId: req.auth.userId, activeRole: req.auth.activeRole },
+        req.body as createUserDTO,
+      );
 
-  try {
-    const session = await registerUserService(validation.data);
-
-    setAuthCookie(res, session.accessToken);
-    sendResponse(res, {
-      status: status.CREATED,
-      success: true,
-      message: "User registered successfully",
-      data: session.user,
-    });
-  } catch (error) {
-    sendError(error, res, next);
-  }
-}
-
-export async function createUserWithRole(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
-  if (!req.auth) {
-    res
-      .status(status.UNAUTHORIZED)
-      .json({ message: "Authentication required" });
-    return;
-  }
-
-  const validation = registerSchema.safeParse(req.body);
-  if (!validation.success) {
-    sendResponse(res, {
-      status: status.BAD_REQUEST,
-      success: false,
-      message: validation.error.issues.map((issue) => issue.message).join(", "),
-      data: null,
-    });
-    return;
-  }
-
-  try {
-    const session = await createUserWithRoleService(
-      { userId: req.auth.userId, activeRole: req.auth.activeRole },
-      validation.data as CreateUserWithRoleInput,
-    );
-
-    sendResponse(res, {
-      status: status.CREATED,
-      success: true,
-      message: "User created successfully",
-      data: session,
-    });
-  } catch (error) {
-    sendError(error, res, next);
-  }
-}
+      sendResponse(res, {
+        status: status.CREATED,
+        success: true,
+        message: "User created successfully",
+        data: result,
+      });
+    } catch (error) {
+      sendError(error, res, next);
+    }
+  },
+);

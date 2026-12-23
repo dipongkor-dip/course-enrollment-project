@@ -2,15 +2,15 @@ import bcrypt from "bcryptjs";
 import { UserRole } from "../../../generated/prisma/client";
 import type { Prisma } from "../../../generated/prisma/client";
 import { prisma } from "../../../lib/prisma";
-import { signAccessToken } from "../../utils/jsonwebtoken";
 import type {
   AuthSession,
-  CreateUserWithRoleInput,
   LoginInput,
   RegisterInput,
 } from "./auth.interface";
 import { AuthError } from "../../handler/AuthError";
 import status from "http-status";
+import { signAccessToken, signRefreshToken } from "../../utils/jsonwebtoken";
+import type { createUserDTO, switchRoleDTO } from "./auth.validation";
 
 function createSession(
   user: { id: number; email: string; roles: UserRole[] },
@@ -18,6 +18,7 @@ function createSession(
 ): AuthSession {
   return {
     accessToken: signAccessToken(user.id, activeRole),
+    refreshToken: signRefreshToken(user.id),
     user: {
       id: user.id,
       email: user.email,
@@ -59,7 +60,7 @@ export async function loginUserService(
 
 export async function switchUserRoleService(
   userId: number,
-  activeRole: UserRole,
+  payload: switchRoleDTO,
 ): Promise<AuthSession> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -69,14 +70,14 @@ export async function switchUserRoleService(
   if (!user) {
     throw new AuthError("User not found", status.UNAUTHORIZED);
   }
-  if (!(user.roles as UserRole[]).includes(activeRole)) {
+  if (!(user.roles as UserRole[]).includes(payload.changeRole as UserRole)) {
     throw new AuthError(
       "Requested role is not assigned to this user",
       status.FORBIDDEN,
     );
   }
 
-  return createSession(user, activeRole);
+  return createSession(user, payload.changeRole as UserRole);
 }
 
 export async function registerUserService(
@@ -198,7 +199,7 @@ export async function createUserWithRoleService(
     userId: number;
     activeRole: UserRole;
   },
-  payload: CreateUserWithRoleInput,
+  payload: createUserDTO,
 ): Promise<{ id: number; email: string; roles: UserRole[] }> {
   const suUs = await prisma.user.findUnique({
     where: { id: superUser.userId },
@@ -223,14 +224,14 @@ export async function createUserWithRoleService(
         data: {
           email: payload.email,
           password: await bcrypt.hash(payload.password, 10),
-          roles: [payload.role],
+          roles: [payload.role as UserRole],
         },
         select: { id: true, email: true, roles: true },
       });
 
       await tx.adminProfile.create({
         data: {
-          fullname: payload.fullName,
+          fullname: payload.fullname,
           contact: payload.contact,
           userId: createdUser.id,
         },
@@ -251,7 +252,7 @@ export async function createUserWithRoleService(
         data: {
           email: payload.email,
           password: await bcrypt.hash(payload.password, 10),
-          roles: [payload.role],
+          roles: [payload.role as UserRole],
         },
         select: { id: true, email: true, roles: true },
       });
@@ -259,7 +260,7 @@ export async function createUserWithRoleService(
       await tx.instructorProfile.create({
         data: {
           userId: createdUser.id,
-          fullname: payload.fullName,
+          fullname: payload.fullname,
           contact: payload.contact,
         },
       });

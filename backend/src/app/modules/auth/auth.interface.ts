@@ -13,6 +13,7 @@ export interface LoginInput {
 
 export interface AuthSession {
   accessToken: string;
+  refreshToken: string;
   user: {
     id: number;
     email: string;
