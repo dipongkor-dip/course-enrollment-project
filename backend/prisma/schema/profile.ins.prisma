@@ -13,4 +13,6 @@ model InstructorProfile {
     createdAt      DateTime        @default(now())
     updatedAt      DateTime        @updatedAt
     addressId      Int
+    milestone      Milestone?      @relation(fields: [milestoneId], references: [id])
+    milestoneId    Int?
 }

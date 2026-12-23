@@ -4,8 +4,13 @@ model Course {
   description String?
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
+  admin       AdminProfile @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  adminId     Int
   subCourses  SubCourse[]
   enrollments Enrollment[]
+
+  @@index([adminId])
+  @@map("courses")
 }
 
 model SubCourse {
@@ -17,19 +22,24 @@ model SubCourse {
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
   milestones  Milestone[]
+
+  @@index([courseId])
+  @@map("sub_courses")
 }
 
 model Milestone {
-  id          Int       @id @default(autoincrement())
+  id          Int                 @id @default(autoincrement())
   title       String
   description String?
-  subCourse   SubCourse @relation(fields: [subCourseId], references: [id], onDelete: Cascade)
+  subCourse   SubCourse           @relation(fields: [subCourseId], references: [id], onDelete: Cascade)
   subCourseId Int
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
   modules     Module[]
+  instructors InstructorProfile[]
 
   @@index([subCourseId])
+  @@map("milestones")
 }
 
 model Module {
@@ -38,8 +48,8 @@ model Module {
   description       String?
   milestone         Milestone @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
   milestoneId       Int
-  instructor        User      @relation("ModuleInstructor", fields: [instructorId], references: [id], onDelete: Restrict)
   instructorId      Int
+  instructor        User      @relation("ModuleInstructor", fields: [instructorId], references: [id], onDelete: Restrict)
   thumbnailAssetId  String?   @unique
   thumbnailPublicId String?   @unique
   thumbnailUrl      String?
@@ -48,6 +58,7 @@ model Module {
   videos            Video[]
 
   @@index([milestoneId])
+  @@map("modules")
 }
 
 model Video {
@@ -70,4 +81,5 @@ model Video {
   updatedAt          DateTime @updatedAt
 
   @@index([moduleId])
+  @@map("videos")
 }
