@@ -1,166 +1,89 @@
-/*
-  Warnings:
+-- CreateEnum
+CREATE TYPE "PaymentStatus" AS ENUM ('PENDING', 'PAID', 'CANCELLED');
 
-  - You are about to drop the `Address` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `AdminProfile` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `DeviceActivity` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `Education` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `Enrollment` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `GoogleAuth` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `ImportantLink` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `InstructorProfile` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `JobExperience` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `Payment` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `Skill` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `StudentCertification` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `StudentJobProfile` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `StudentOnlineJudgeHandle` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `StudentProfile` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `SuperAdminProfile` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `User` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `XpscAttendance` table. If the table is not empty, all the data it contains will be lost.
+-- CreateEnum
+CREATE TYPE "UserRole" AS ENUM ('STUDENT', 'INSTRUCTOR', 'ADMIN', 'SUPERADMIN');
 
-*/
--- DropForeignKey
-ALTER TABLE "AdminProfile" DROP CONSTRAINT "AdminProfile_userId_fkey";
+-- CreateEnum
+CREATE TYPE "XpscAttendanceStatus" AS ENUM ('PRESENT', 'ABSENT', 'LATE');
 
--- DropForeignKey
-ALTER TABLE "DeviceActivity" DROP CONSTRAINT "DeviceActivity_userId_fkey";
+-- CreateTable
+CREATE TABLE "courses" (
+    "id" SERIAL NOT NULL,
+    "title" TEXT NOT NULL,
+    "description" TEXT,
+    "isPublished" BOOLEAN NOT NULL DEFAULT false,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "adminId" INTEGER NOT NULL,
 
--- DropForeignKey
-ALTER TABLE "Education" DROP CONSTRAINT "Education_instructorProfileId_fkey";
+    CONSTRAINT "courses_pkey" PRIMARY KEY ("id")
+);
 
--- DropForeignKey
-ALTER TABLE "Education" DROP CONSTRAINT "Education_studentProfileId_fkey";
+-- CreateTable
+CREATE TABLE "sub_courses" (
+    "id" SERIAL NOT NULL,
+    "title" TEXT NOT NULL,
+    "description" TEXT,
+    "isPublished" BOOLEAN NOT NULL DEFAULT false,
+    "courseId" INTEGER NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
 
--- DropForeignKey
-ALTER TABLE "Enrollment" DROP CONSTRAINT "Enrollment_courseId_fkey";
+    CONSTRAINT "sub_courses_pkey" PRIMARY KEY ("id")
+);
 
--- DropForeignKey
-ALTER TABLE "Enrollment" DROP CONSTRAINT "Enrollment_userId_fkey";
+-- CreateTable
+CREATE TABLE "milestones" (
+    "id" SERIAL NOT NULL,
+    "title" TEXT NOT NULL,
+    "description" TEXT,
+    "isPublished" BOOLEAN NOT NULL DEFAULT false,
+    "subCourseId" INTEGER NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
 
--- DropForeignKey
-ALTER TABLE "GoogleAuth" DROP CONSTRAINT "GoogleAuth_userId_fkey";
+    CONSTRAINT "milestones_pkey" PRIMARY KEY ("id")
+);
 
--- DropForeignKey
-ALTER TABLE "ImportantLink" DROP CONSTRAINT "ImportantLink_adminProfileId_fkey";
+-- CreateTable
+CREATE TABLE "modules" (
+    "id" SERIAL NOT NULL,
+    "title" TEXT NOT NULL,
+    "description" TEXT,
+    "milestoneId" INTEGER NOT NULL,
+    "instructorId" INTEGER NOT NULL,
+    "isComplete" BOOLEAN NOT NULL DEFAULT false,
+    "thumbnailAssetId" TEXT,
+    "thumbnailPublicId" TEXT,
+    "thumbnailUrl" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
 
--- DropForeignKey
-ALTER TABLE "ImportantLink" DROP CONSTRAINT "ImportantLink_instructorProfileId_fkey";
+    CONSTRAINT "modules_pkey" PRIMARY KEY ("id")
+);
 
--- DropForeignKey
-ALTER TABLE "ImportantLink" DROP CONSTRAINT "ImportantLink_studentProfileId_fkey";
+-- CreateTable
+CREATE TABLE "videos" (
+    "id" SERIAL NOT NULL,
+    "title" TEXT NOT NULL,
+    "description" TEXT,
+    "cloudinaryAssetId" TEXT NOT NULL,
+    "cloudinaryPublicId" TEXT NOT NULL,
+    "url" TEXT NOT NULL,
+    "resourceType" TEXT NOT NULL DEFAULT 'video',
+    "format" TEXT,
+    "duration" DOUBLE PRECISION,
+    "bytes" BIGINT,
+    "width" INTEGER,
+    "height" INTEGER,
+    "cloudinaryVersion" INTEGER,
+    "moduleId" INTEGER NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
 
--- DropForeignKey
-ALTER TABLE "InstructorProfile" DROP CONSTRAINT "InstructorProfile_addressId_fkey";
-
--- DropForeignKey
-ALTER TABLE "InstructorProfile" DROP CONSTRAINT "InstructorProfile_milestoneId_fkey";
-
--- DropForeignKey
-ALTER TABLE "InstructorProfile" DROP CONSTRAINT "InstructorProfile_userId_fkey";
-
--- DropForeignKey
-ALTER TABLE "JobExperience" DROP CONSTRAINT "JobExperience_adminProfileId_fkey";
-
--- DropForeignKey
-ALTER TABLE "JobExperience" DROP CONSTRAINT "JobExperience_instructorProfileId_fkey";
-
--- DropForeignKey
-ALTER TABLE "JobExperience" DROP CONSTRAINT "JobExperience_studentProfileId_fkey";
-
--- DropForeignKey
-ALTER TABLE "Payment" DROP CONSTRAINT "Payment_enrollmentId_fkey";
-
--- DropForeignKey
-ALTER TABLE "Skill" DROP CONSTRAINT "Skill_adminProfileId_fkey";
-
--- DropForeignKey
-ALTER TABLE "Skill" DROP CONSTRAINT "Skill_instructorProfileId_fkey";
-
--- DropForeignKey
-ALTER TABLE "Skill" DROP CONSTRAINT "Skill_studentProfileId_fkey";
-
--- DropForeignKey
-ALTER TABLE "StudentCertification" DROP CONSTRAINT "StudentCertification_studentProfileId_fkey";
-
--- DropForeignKey
-ALTER TABLE "StudentJobProfile" DROP CONSTRAINT "StudentJobProfile_studentProfileId_fkey";
-
--- DropForeignKey
-ALTER TABLE "StudentOnlineJudgeHandle" DROP CONSTRAINT "StudentOnlineJudgeHandle_studentProfileId_fkey";
-
--- DropForeignKey
-ALTER TABLE "StudentProfile" DROP CONSTRAINT "StudentProfile_addressId_fkey";
-
--- DropForeignKey
-ALTER TABLE "StudentProfile" DROP CONSTRAINT "StudentProfile_userId_fkey";
-
--- DropForeignKey
-ALTER TABLE "SuperAdminProfile" DROP CONSTRAINT "SuperAdminProfile_userId_fkey";
-
--- DropForeignKey
-ALTER TABLE "XpscAttendance" DROP CONSTRAINT "XpscAttendance_studentProfileId_fkey";
-
--- DropForeignKey
-ALTER TABLE "courses" DROP CONSTRAINT "courses_adminId_fkey";
-
--- DropForeignKey
-ALTER TABLE "modules" DROP CONSTRAINT "modules_instructorId_fkey";
-
--- DropTable
-DROP TABLE "Address";
-
--- DropTable
-DROP TABLE "AdminProfile";
-
--- DropTable
-DROP TABLE "DeviceActivity";
-
--- DropTable
-DROP TABLE "Education";
-
--- DropTable
-DROP TABLE "Enrollment";
-
--- DropTable
-DROP TABLE "GoogleAuth";
-
--- DropTable
-DROP TABLE "ImportantLink";
-
--- DropTable
-DROP TABLE "InstructorProfile";
-
--- DropTable
-DROP TABLE "JobExperience";
-
--- DropTable
-DROP TABLE "Payment";
-
--- DropTable
-DROP TABLE "Skill";
-
--- DropTable
-DROP TABLE "StudentCertification";
-
--- DropTable
-DROP TABLE "StudentJobProfile";
-
--- DropTable
-DROP TABLE "StudentOnlineJudgeHandle";
-
--- DropTable
-DROP TABLE "StudentProfile";
-
--- DropTable
-DROP TABLE "SuperAdminProfile";
-
--- DropTable
-DROP TABLE "User";
-
--- DropTable
-DROP TABLE "XpscAttendance";
+    CONSTRAINT "videos_pkey" PRIMARY KEY ("id")
+);
 
 -- CreateTable
 CREATE TABLE "enrollments" (
@@ -188,36 +111,29 @@ CREATE TABLE "payments" (
 -- CreateTable
 CREATE TABLE "admin_profiles" (
     "id" SERIAL NOT NULL,
+    "fullname" TEXT NOT NULL,
+    "contact" TEXT NOT NULL,
     "bio" TEXT,
     "userId" INTEGER NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
+    "addressId" INTEGER,
 
     CONSTRAINT "admin_profiles_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
-CREATE TABLE "super_admin_profiles" (
-    "id" SERIAL NOT NULL,
-    "bio" TEXT,
-    "userId" INTEGER NOT NULL,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" TIMESTAMP(3) NOT NULL,
-
-    CONSTRAINT "super_admin_profiles_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
 CREATE TABLE "instructor_profiles" (
     "id" SERIAL NOT NULL,
+    "fullname" TEXT NOT NULL,
+    "contact" TEXT NOT NULL,
     "headline" TEXT,
     "bio" TEXT,
     "expertise" TEXT[] DEFAULT ARRAY[]::TEXT[],
     "userId" INTEGER NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
-    "addressId" INTEGER NOT NULL,
-    "milestoneId" INTEGER,
+    "addressId" INTEGER,
 
     CONSTRAINT "instructor_profiles_pkey" PRIMARY KEY ("id")
 );
@@ -306,15 +222,14 @@ CREATE TABLE "student_profiles" (
     "id" SERIAL NOT NULL,
     "studentNumber" TEXT,
     "fullName" TEXT,
-    "photoUrl" TEXT,
-    "photoPublicId" TEXT,
+    "contact" TEXT,
     "bio" TEXT,
     "isHired" BOOLEAN NOT NULL DEFAULT false,
     "hiredAt" TIMESTAMP(3),
     "employer" TEXT,
     "hiredJobTitle" TEXT,
     "userId" INTEGER NOT NULL,
-    "addressId" INTEGER NOT NULL,
+    "addressId" INTEGER,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -418,6 +333,60 @@ CREATE TABLE "google_auths" (
     CONSTRAINT "google_auths_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "_AssignedCourses" (
+    "A" INTEGER NOT NULL,
+    "B" INTEGER NOT NULL,
+
+    CONSTRAINT "_AssignedCourses_AB_pkey" PRIMARY KEY ("A","B")
+);
+
+-- CreateTable
+CREATE TABLE "_AssignedSubCourses" (
+    "A" INTEGER NOT NULL,
+    "B" INTEGER NOT NULL,
+
+    CONSTRAINT "_AssignedSubCourses_AB_pkey" PRIMARY KEY ("A","B")
+);
+
+-- CreateTable
+CREATE TABLE "_AssignedMilestones" (
+    "A" INTEGER NOT NULL,
+    "B" INTEGER NOT NULL,
+
+    CONSTRAINT "_AssignedMilestones_AB_pkey" PRIMARY KEY ("A","B")
+);
+
+-- CreateIndex
+CREATE INDEX "courses_adminId_idx" ON "courses"("adminId");
+
+-- CreateIndex
+CREATE INDEX "sub_courses_courseId_idx" ON "sub_courses"("courseId");
+
+-- CreateIndex
+CREATE INDEX "milestones_subCourseId_idx" ON "milestones"("subCourseId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "modules_thumbnailAssetId_key" ON "modules"("thumbnailAssetId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "modules_thumbnailPublicId_key" ON "modules"("thumbnailPublicId");
+
+-- CreateIndex
+CREATE INDEX "modules_milestoneId_idx" ON "modules"("milestoneId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "videos_cloudinaryAssetId_key" ON "videos"("cloudinaryAssetId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "videos_cloudinaryPublicId_key" ON "videos"("cloudinaryPublicId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "videos_url_key" ON "videos"("url");
+
+-- CreateIndex
+CREATE INDEX "videos_moduleId_idx" ON "videos"("moduleId");
+
 -- CreateIndex
 CREATE UNIQUE INDEX "enrollments_userId_courseId_key" ON "enrollments"("userId", "courseId");
 
@@ -426,9 +395,6 @@ CREATE UNIQUE INDEX "payments_enrollmentId_key" ON "payments"("enrollmentId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "admin_profiles_userId_key" ON "admin_profiles"("userId");
-
--- CreateIndex
-CREATE UNIQUE INDEX "super_admin_profiles_userId_key" ON "super_admin_profiles"("userId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "instructor_profiles_userId_key" ON "instructor_profiles"("userId");
@@ -484,11 +450,32 @@ CREATE UNIQUE INDEX "google_auths_googleId_key" ON "google_auths"("googleId");
 -- CreateIndex
 CREATE UNIQUE INDEX "google_auths_userId_key" ON "google_auths"("userId");
 
+-- CreateIndex
+CREATE INDEX "_AssignedCourses_B_index" ON "_AssignedCourses"("B");
+
+-- CreateIndex
+CREATE INDEX "_AssignedSubCourses_B_index" ON "_AssignedSubCourses"("B");
+
+-- CreateIndex
+CREATE INDEX "_AssignedMilestones_B_index" ON "_AssignedMilestones"("B");
+
 -- AddForeignKey
 ALTER TABLE "courses" ADD CONSTRAINT "courses_adminId_fkey" FOREIGN KEY ("adminId") REFERENCES "admin_profiles"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "sub_courses" ADD CONSTRAINT "sub_courses_courseId_fkey" FOREIGN KEY ("courseId") REFERENCES "courses"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "milestones" ADD CONSTRAINT "milestones_subCourseId_fkey" FOREIGN KEY ("subCourseId") REFERENCES "sub_courses"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "modules" ADD CONSTRAINT "modules_milestoneId_fkey" FOREIGN KEY ("milestoneId") REFERENCES "milestones"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "modules" ADD CONSTRAINT "modules_instructorId_fkey" FOREIGN KEY ("instructorId") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "videos" ADD CONSTRAINT "videos_moduleId_fkey" FOREIGN KEY ("moduleId") REFERENCES "modules"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "enrollments" ADD CONSTRAINT "enrollments_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -503,16 +490,13 @@ ALTER TABLE "payments" ADD CONSTRAINT "payments_enrollmentId_fkey" FOREIGN KEY (
 ALTER TABLE "admin_profiles" ADD CONSTRAINT "admin_profiles_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "super_admin_profiles" ADD CONSTRAINT "super_admin_profiles_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "admin_profiles" ADD CONSTRAINT "admin_profiles_addressId_fkey" FOREIGN KEY ("addressId") REFERENCES "addresses"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "instructor_profiles" ADD CONSTRAINT "instructor_profiles_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "instructor_profiles" ADD CONSTRAINT "instructor_profiles_addressId_fkey" FOREIGN KEY ("addressId") REFERENCES "addresses"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "instructor_profiles" ADD CONSTRAINT "instructor_profiles_milestoneId_fkey" FOREIGN KEY ("milestoneId") REFERENCES "milestones"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "instructor_profiles" ADD CONSTRAINT "instructor_profiles_addressId_fkey" FOREIGN KEY ("addressId") REFERENCES "addresses"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "job_experiences" ADD CONSTRAINT "job_experiences_studentProfileId_fkey" FOREIGN KEY ("studentProfileId") REFERENCES "student_profiles"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -551,7 +535,7 @@ ALTER TABLE "educations" ADD CONSTRAINT "educations_instructorProfileId_fkey" FO
 ALTER TABLE "student_profiles" ADD CONSTRAINT "student_profiles_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "student_profiles" ADD CONSTRAINT "student_profiles_addressId_fkey" FOREIGN KEY ("addressId") REFERENCES "addresses"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "student_profiles" ADD CONSTRAINT "student_profiles_addressId_fkey" FOREIGN KEY ("addressId") REFERENCES "addresses"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "student_job_profiles" ADD CONSTRAINT "student_job_profiles_studentProfileId_fkey" FOREIGN KEY ("studentProfileId") REFERENCES "student_profiles"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -570,3 +554,21 @@ ALTER TABLE "device_activities" ADD CONSTRAINT "device_activities_userId_fkey" F
 
 -- AddForeignKey
 ALTER TABLE "google_auths" ADD CONSTRAINT "google_auths_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "_AssignedCourses" ADD CONSTRAINT "_AssignedCourses_A_fkey" FOREIGN KEY ("A") REFERENCES "courses"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "_AssignedCourses" ADD CONSTRAINT "_AssignedCourses_B_fkey" FOREIGN KEY ("B") REFERENCES "instructor_profiles"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "_AssignedSubCourses" ADD CONSTRAINT "_AssignedSubCourses_A_fkey" FOREIGN KEY ("A") REFERENCES "instructor_profiles"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "_AssignedSubCourses" ADD CONSTRAINT "_AssignedSubCourses_B_fkey" FOREIGN KEY ("B") REFERENCES "sub_courses"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "_AssignedMilestones" ADD CONSTRAINT "_AssignedMilestones_A_fkey" FOREIGN KEY ("A") REFERENCES "instructor_profiles"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "_AssignedMilestones" ADD CONSTRAINT "_AssignedMilestones_B_fkey" FOREIGN KEY ("B") REFERENCES "milestones"("id") ON DELETE CASCADE ON UPDATE CASCADE;

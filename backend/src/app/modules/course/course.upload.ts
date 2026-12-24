@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import multer from "multer";
-import type { Request, RequestHandler, Response, NextFunction } from "express";
+import type {
+  NextFunction,
+  Request,
+  RequestHandler,
+  Response,
+} from "express";
 import sendResponse from "../../shared/sendResponse";
 
 const maxFileSize = 512 * 1024 * 1024;
@@ -12,12 +17,14 @@ const upload = multer({
   }),
   limits: {
     fileSize: maxFileSize,
-    files: 11,
+    files: 1,
     fieldSize: 16 * 1024,
   },
   fileFilter: (_req, file, callback) => {
-    const validImage = file.fieldname === "image" && file.mimetype.startsWith("image/");
-    const validVideo = file.fieldname === "videos" && file.mimetype.startsWith("video/");
+    const validImage =
+      file.fieldname === "image" && file.mimetype.startsWith("image/");
+    const validVideo =
+      file.fieldname === "video" && file.mimetype.startsWith("video/");
 
     if (!validImage && !validVideo) {
       callback(new multer.MulterError("LIMIT_UNEXPECTED_FILE", file.fieldname));
@@ -28,32 +35,38 @@ const upload = multer({
   },
 });
 
-const parseModuleFiles = upload.fields([
-  { name: "image", maxCount: 1 },
-  { name: "videos", maxCount: 10 },
-]);
+function handleUploadError(
+  parseFile: (
+    req: Request,
+    res: Response,
+    callback: (error?: unknown) => void,
+  ) => void,
+): RequestHandler {
+  return (req: Request, res: Response, next: NextFunction) => {
+    parseFile(req, res, (error?: unknown) => {
+      if (!error) {
+        next();
+        return;
+      }
 
-export const moduleFileUpload: RequestHandler = (
-  req: Request,
-  res: Response,
-  next: NextFunction,
-) => {
-  parseModuleFiles(req, res, (error?: unknown) => {
-    if (!error) {
-      next();
-      return;
-    }
+      if (error instanceof multer.MulterError) {
+        sendResponse(res, {
+          status: 400,
+          success: false,
+          message: error.message,
+          data: null,
+        });
+        return;
+      }
 
-    if (error instanceof multer.MulterError) {
-      sendResponse(res, {
-        status: 400,
-        success: false,
-        message: error.message,
-        data: null,
-      });
-      return;
-    }
+      next(error);
+    });
+  };
+}
 
-    next(error);
-  });
-};
+export const moduleImageUpload: RequestHandler = handleUploadError(
+  upload.single("image"),
+);
+export const moduleVideoUpload: RequestHandler = handleUploadError(
+  upload.single("video"),
+);

@@ -2,6 +2,7 @@ model Course {
   id          Int          @id @default(autoincrement())
   title       String
   description String?
+  isPublished Boolean      @default(false)
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   admin       AdminProfile @relation(fields: [adminId], references: [id], onDelete: Cascade)
@@ -17,6 +18,7 @@ model SubCourse {
   id          Int         @id @default(autoincrement())
   title       String
   description String?
+  isPublished Boolean     @default(false)
   course      Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
   courseId    Int
   createdAt   DateTime    @default(now())
@@ -28,13 +30,14 @@ model SubCourse {
 }
 
 model Milestone {
-  id          Int                 @id @default(autoincrement())
+  id          Int       @id @default(autoincrement())
   title       String
   description String?
-  subCourse   SubCourse           @relation(fields: [subCourseId], references: [id], onDelete: Cascade)
+  isPublished Boolean   @default(false)
+  subCourse   SubCourse @relation(fields: [subCourseId], references: [id], onDelete: Cascade)
   subCourseId Int
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
   modules     Module[]
   instructors InstructorProfile[]
 
@@ -50,6 +53,7 @@ model Module {
   milestoneId       Int
   instructorId      Int
   instructor        User      @relation("ModuleInstructor", fields: [instructorId], references: [id], onDelete: Restrict)
+  isComplete        Boolean   @default(false)
   thumbnailAssetId  String?   @unique
   thumbnailPublicId String?   @unique
   thumbnailUrl      String?
